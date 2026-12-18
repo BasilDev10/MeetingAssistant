@@ -1,0 +1,13 @@
+.env
+.venv/
+.edge-profile/
+sessions/
+settings.json
+__pycache__/
+*.pyc
+*.tmp
+profiles.json
+
+# Reference files are yours and often confidential: keep them out of the repository.
+knowledge/*
+!knowledge/README.txt

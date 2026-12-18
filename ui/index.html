@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="__TOKEN__">
+<title>Meeting Assistant</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M15 9.3V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.8 2.4M5.5 11a6.5 6.5 0 0 0 10.6 5M18.5 11a6.4 6.4 0 0 1-.4 2.2M12 17.5V21M4 4l16 16"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 3.5h6l-.9 5.6 3.4 3.2v1.9h-11v-1.9l3.4-3.2zM12 14.2V21"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.2-.9.8-.9 1.4v.6"/><path d="M12 17h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M15.8 15.8L20 20"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="status">
+    <span class="dot" id="statusDot"></span>
+    <span id="statusText">Not listening</span>
+    <span class="timer" id="timer"></span>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="btnListen">Start listening</button>
+    <button class="icon" id="btnMic" title="Transcribe my microphone (on/off)"><svg><use href="#i-mic"/></svg></button>
+    <button class="icon" id="btnPin" title="Keep this window on top"><svg><use href="#i-pin"/></svg></button>
+    <button class="icon" id="btnSettings" title="Settings (Ctrl + ,)"><svg><use href="#i-sliders"/></svg></button>
+    <button class="icon" id="btnHelp" title="How to use this (F1)"><svg><use href="#i-help"/></svg></button>
+  </div>
+  <div class="meters">
+    <div class="meter"><span>Others</span><div class="bar"><i id="lvl-them"></i></div></div>
+    <div class="meter me"><span>Me</span><div class="bar"><i id="lvl-me"></i></div></div>
+  </div>
+</header>
+
+<div id="banners"></div>
+
+<main>
+  <details class="card setup" id="setup">
+    <summary><span>Meeting setup</span><span class="hint" id="setupHint">Tell Claude who you are and what this meeting is about</span></summary>
+
+    <div class="profiles" id="profiles">
+      <label class="inline">Saved setup
+        <select id="profileSelect"><option value="">-</option></select>
+      </label>
+      <button class="btn small" type="button" id="btnProfileSave" title="Save the fields below under a name">Save as...</button>
+      <button class="btn small" type="button" id="btnProfileDelete" title="Delete the selected setup">Delete</button>
+    </div>
+
+    <form id="setupForm" autocomplete="off">
+      <div class="two">
+        <label>Your name (as in Teams)<input name="my_name" dir="auto" placeholder="First name is enough"></label>
+        <label>Your role<input name="my_role" dir="auto" placeholder="e.g. IT lead for the app"></label>
+      </div>
+      <label>Agenda, goals and facts you may need
+        <textarea name="meeting_notes" rows="5" dir="auto" placeholder="What the meeting is about, what you want from it, and facts Claude can use in answers: dates, numbers, status. Example: Sync fix ready Dec 10. Pilot: 40 reps in Riyadh. Budget approved."></textarea>
+      </label>
+      <div class="row">
+        <label class="inline">Reply language
+          <select name="reply_language">
+            <option value="auto">Same as meeting</option>
+            <option value="English">English</option>
+            <option value="Arabic">Arabic</option>
+          </select>
+        </label>
+        <button class="btn" type="submit">Save</button>
+        <span class="saved" id="setupSaved"></span>
+      </div>
+    </form>
+
+    <div class="knowledge" id="knowledge">
+      <div class="kn-head"><span class="kn-title">Knowledge</span><span class="hint">.md / .txt files Claude knows during the meeting</span></div>
+      <ul class="kn-list" id="knList"></ul>
+      <div class="kn-add">
+        <button class="btn" type="button" id="knPickFiles">Add files...</button>
+        <button class="btn" type="button" id="knPickFolder">Add a folder...</button>
+        <button class="btn" type="button" id="knReload" title="Read the files again">Reload</button>
+      </div>
+      <details class="kn-typed">
+        <summary>or type a path</summary>
+        <div class="kn-add">
+          <input id="knPath" dir="ltr" autocomplete="off" placeholder="C:\Docs\notes.md">
+          <button class="btn" type="button" id="knAdd">Add</button>
+        </div>
+      </details>
+      <div class="kn-total" id="knTotal"></div>
+    </div>
+  </details>
+
+  <section class="card suggest" id="suggestCard">
+    <div class="card-head">
+      <div class="topic"><span class="label">Now</span><span id="topic" dir="auto">-</span></div>
+      <div class="thinking" id="thinking"><span></span>thinking</div>
+      <div class="nav">
+        <button class="newbadge" id="newBadge" hidden>New</button>
+        <button id="prevSug" title="Previous suggestion">&#8249;</button>
+        <span id="sugPos">0/0</span>
+        <button id="nextSug" title="Next suggestion">&#8250;</button>
+      </div>
+    </div>
+    <div class="empty" id="sugEmpty">Suggestions appear here once people start talking.</div>
+    <div class="askyou" id="askYou" hidden>
+      <div class="label">They asked you</div>
+      <div class="q" id="qForMe" dir="auto"></div>
+      <div class="answer" id="answer" dir="auto" title="Click to copy"></div>
+    </div>
+    <div class="calm" id="calm" hidden>No one is waiting on you right now.</div>
+    <div class="qhead" id="qHead" hidden>You could ask</div>
+    <ul class="questions" id="questions"></ul>
+    <div class="meta" id="sugMeta"></div>
+  </section>
+
+  <div class="toolbar">
+    <button class="btn accent" id="btnSuggest" title="Ask Claude now (Ctrl + Enter)"><svg><use href="#i-spark"/></svg>Suggest now</button>
+    <button class="btn toggle" id="btnAuto" title="Suggest automatically while people talk">Auto</button>
+    <button class="btn toggle" id="btnScreen" title="Describe what is shared on screen in the Teams meeting (the pictures go to Claude)">Screen</button>
+    <button class="btn" id="btnSummary" title="Write the meeting summary (Ctrl + S)">Summary</button>
+  </div>
+
+  <section class="card">
+    <h2>Notes</h2>
+    <ul class="notes" id="notes"><li class="none">Decisions, action items and numbers show up here.</li></ul>
+  </section>
+
+  <section class="card">
+    <div class="chips" id="quickAsks"></div>
+    <form class="askform" id="askForm" autocomplete="off">
+      <input id="askInput" dir="auto" placeholder="Ask about this meeting (Ctrl + K)">
+      <button class="btn" type="submit">Ask</button>
+    </form>
+    <div id="answers"></div>
+  </section>
+
+  <section class="card transcript-card">
+    <div class="card-head">
+      <h2>Transcript</h2>
+      <span class="hint" id="lineCount"></span>
+      <div class="spacer"></div>
+      <div class="find"><svg><use href="#i-search"/></svg><input id="findInput" dir="auto" placeholder="Find" autocomplete="off"></div>
+      <button class="icon" id="btnCopyTranscript" title="Copy the whole transcript"><svg><use href="#i-copy"/></svg></button>
+    </div>
+    <div class="transcript" id="transcript"></div>
+    <div class="hint findInfo" id="findInfo" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <span id="cost">0 AI calls</span>
+  <span id="mode"></span>
+</footer>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- ============================ settings ============================ -->
+<dialog id="settingsDlg">
+  <form id="settingsForm" method="dialog" autocomplete="off">
+    <div class="dlg-head">
+      <h2>Settings</h2>
+      <button class="btn small" type="button" id="btnGuide">Setup guide</button>
+    </div>
+    <nav class="tabs" id="settingsTabs"></nav>
+    <p class="help" id="tabHelp"></p>
+    <div id="settingsBody"></div>
+    <label class="check adv" id="advRow"><input type="checkbox" id="showAdvanced"> Show advanced settings</label>
+    <div class="row end" id="settingsButtons">
+      <button class="btn" value="cancel" formnovalidate>Close</button>
+      <button class="btn primary" id="saveSettings" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============================ setup guide ============================ -->
+<dialog id="wizardDlg">
+  <div class="dlg-head"><h2 id="wizTitle">Welcome</h2><span class="steps" id="wizSteps"></span></div>
+  <div id="wizBody"></div>
+  <div class="row end">
+    <button class="btn" type="button" id="wizSkip">Close</button>
+    <button class="btn" type="button" id="wizBack">Back</button>
+    <button class="btn primary" type="button" id="wizNext">Next</button>
+  </div>
+</dialog>
+
+<!-- ============================ summary ============================ -->
+<dialog id="summaryDlg">
+  <div class="dlg-head"><h2>Meeting summary</h2>
+    <div class="row">
+      <button class="btn small" type="button" id="openMeetingFile">Open the saved file</button>
+      <button class="icon" id="copySummary" title="Copy"><svg><use href="#i-copy"/></svg></button>
+    </div>
+  </div>
+  <div class="summary" id="summaryBody"></div>
+  <form method="dialog" class="row end"><button class="btn">Close</button></form>
+</dialog>
+
+<!-- ============================ help ============================ -->
+<dialog id="helpDlg">
+  <div class="dlg-head"><h2>How to use this</h2></div>
+  <div class="summary" id="helpBody"></div>
+  <form method="dialog" class="row end"><button class="btn">Close</button></form>
+</dialog>
+
+<!-- ============================ share a copy ============================ -->
+<dialog id="shareDlg">
+  <div class="dlg-head"><h2>Give this app to someone</h2></div>
+  <div class="summary" id="shareBody"></div>
+  <div class="row end">
+    <button class="btn" type="button" id="shareClose">Close</button>
+    <button class="btn primary" type="button" id="shareMake">Make the zip</button>
+  </div>
+</dialog>
+
+<script src="/app.js"></script>
+</body>
+</html>
